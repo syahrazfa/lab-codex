@@ -46,8 +46,8 @@ class Portfolio:
 
     def weighted_returns(self):
 
-        first_stocks = next(iter(self.holdings))
-        periods = len(first_stocks.returns())
+        stock_stocks = {stock: stock.returns() for stock in self.weights}
+        periods = len(next(iter(stock_stocks.values())))
 
         portfolio_returns = []
 
@@ -89,14 +89,32 @@ class Portfolio:
 
         return cov / (stock1.std() * stock2.std())
 
+    def max_drawdown(self):
+        returns = self.weighted_returns()
+
+        # CWI
+        cwi = [1.0]
+
+        for r in returns:
+            cwi.append(cwi[-1]*(1 + r))
+
+        peak = cwi[0]
+        max_dd = 0
+        for value in cwi:
+            peak = max(peak, value)
+            drawdown = (peak - value) / peak  # positive number
+            max_dd = max(max_dd, drawdown)  # now this works
+        return max_dd  # returns e.g. -0.0092
+
 if __name__ == '__main__':
-    aapl = Stock("AAPL", [100, 102, 101, 104, 105])
-    amzn = Stock("AMZN", [200, 198, 202, 205, 210])
+    aapl = Stock("AAPL", [100, 110, 90, 95, 105])
+    amzn = Stock("AMZN", [200, 210, 170, 180, 195])
 
     portfolio = Portfolio({
         aapl: 20000,
         amzn: 40000
     })
 
-    print(portfolio.weighted_returns())
+    print([round(r, 4) for r in portfolio.weighted_returns()])
     print(portfolio.correlation(aapl, amzn))
+    print(portfolio.max_drawdown())
